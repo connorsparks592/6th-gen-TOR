@@ -36,14 +36,14 @@ jobs:
 
       - name: Install dependencies & build web dist
         run: |
-          npm ci
+          npm install
           npm run build
 
       - name: Bootstrap Capacitor Android project
         run: |
-          npm install --no-save @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
-          npx cap add android
-          npx cap sync android
+          npx --yes @capacitor/cli@7 init "Outer Rim: Mos Korr" com.outerrim.moskorr --web-dir dist
+          npx --yes @capacitor/cli@7 add android
+          npx --yes @capacitor/cli@7 sync android
 
       - name: Configure AndroidManifest for Gamepad & Landscape
         run: |
