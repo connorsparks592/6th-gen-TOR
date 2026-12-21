@@ -101,10 +101,8 @@ export function pollXboxGamepad(
       if (typeof navigator !== 'undefined' && typeof navigator.getGamepads === 'function') {
         list = navigator.getGamepads();
       }
-    } catch (err) {
-      if (err instanceof DOMException && err.name === 'SecurityError') {
-        gamepadPolicyBlocked = true;
-      }
+    } catch {
+      gamepadPolicyBlocked = true;
       list = null;
     }
   }

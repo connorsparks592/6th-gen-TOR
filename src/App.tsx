@@ -1212,27 +1212,19 @@ export default function App() {
     typeof window !== 'undefined' ? window.innerHeight > window.innerWidth : false
   );
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [wideLandscape, setWideLandscape] = useState<boolean>(() => {
-    try {
-      const stored = localStorage.getItem('outer_rim_wide_v1');
-      if (stored !== null) return stored === '1';
-    } catch {
-      // ignore storage errors
-    }
-    return false;
-  });
+  const [wideLandscape, setWideLandscape] = useState<boolean>(false);
   const isHandheldWidescreen =
     !isPortrait &&
     (isTouchDevice ||
       gamepadConnected ||
       (viewportSize.w >= 680 && viewportSize.h <= 560));
   const isFullViewport = wideLandscape || isFullscreen || isHandheldWidescreen;
-  const isCssRotatedLandscape = isFullViewport && isPortrait;
-  const cssRotatedRef = useRef(isCssRotatedLandscape);
+  const isCssRotatedLandscape = false;
+  const cssRotatedRef = useRef(false);
   useEffect(() => {
-    cssRotatedRef.current = isCssRotatedLandscape;
-  }, [isCssRotatedLandscape]);
-  const modalScrollTouch = useModalTouchScroll(isCssRotatedLandscape);
+    cssRotatedRef.current = false;
+  }, []);
+  const modalScrollTouch = useModalTouchScroll(false);
   const [touchEnabled, setTouchEnabled] = useState<boolean>(() => {
     try {
       const stored = localStorage.getItem('outer_rim_touch_v1');
@@ -1486,11 +1478,6 @@ export default function App() {
       };
       setWideLandscape(true);
       setQuickBarOpen(false);
-      try {
-        localStorage.setItem('outer_rim_wide_v1', '1');
-      } catch {
-        // ignore storage errors
-      }
       if (isTouchDevice) setTouchEnabled(true);
       try {
         if (target.requestFullscreen) {
@@ -1505,7 +1492,7 @@ export default function App() {
           await orient.lock('landscape').catch(() => orient.lock?.('landscape-primary').catch(() => undefined));
         }
       } catch {
-        // Fallback: CSS 90deg horizontal rotation keeps phone play landscape automatically
+        // Fullscreen not permitted in iframe sandbox
       }
       window.setTimeout(() => {
         setViewportSize({ w: window.innerWidth, h: window.innerHeight });
@@ -1514,11 +1501,6 @@ export default function App() {
       }, 120);
     } else {
       setWideLandscape(false);
-      try {
-        localStorage.setItem('outer_rim_wide_v1', '0');
-      } catch {
-        // ignore storage errors
-      }
       if (fsElem) {
         try {
           if (document.exitFullscreen) await document.exitFullscreen();
@@ -1609,7 +1591,7 @@ export default function App() {
       }
     };
     renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(nativeDpr, perfCfg.pixelRatioCap));
-    renderer.setSize(initW, initH);
+    renderer.setSize(initW, initH, false);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
@@ -4904,9 +4886,11 @@ export default function App() {
 
     const onResize = () => {
       if (!container) return;
-      const w = container.clientWidth || 640;
-      const h = container.clientHeight || 480;
-      renderer.setSize(w, h);
+      const w = container.clientWidth || window.innerWidth || 640;
+      const h = container.clientHeight || window.innerHeight || 480;
+      renderer.setSize(w, h, false);
+      renderer.domElement.style.width = '100%';
+      renderer.domElement.style.height = '100%';
       camera.aspect = w / Math.max(1, h);
       camera.updateProjectionMatrix();
     };
@@ -6970,43 +6954,22 @@ export default function App() {
   return (
     <div
       ref={viewportRef}
-      className="w-screen h-[100dvh] bg-[#090604] flex items-center justify-center overflow-hidden"
+      className="w-full h-full min-h-[100dvh] bg-[#090604] flex items-center justify-center overflow-hidden"
     >
-      {/* Dreamcast / PS2 640x480 Scaled Viewport (auto-rotates horizontal on portrait phones & fills 16:9 on Retroid Pocket 5!) */}
+      {/* Dreamcast / PS2 Scaled Viewport */}
       <div
-        className={`bg-black overflow-hidden ${
-          isCssRotatedLandscape
-            ? 'fixed top-1/2 left-1/2 border-0'
-            : isFullViewport
-            ? 'relative w-full h-full max-w-none max-h-none border-0'
-            : 'relative w-full h-full max-w-[calc(100dvh*4/3)] max-h-[calc(100vw*3/4)] border border-amber-900/40 shadow-2xl'
-        }`}
+        className="relative w-full h-full max-w-full max-h-full bg-black overflow-hidden flex items-center justify-center border-0"
         style={
           {
-            ...(isCssRotatedLandscape
-              ? {
-                  width: `${viewportSize.h}px`,
-                  height: `${viewportSize.w}px`,
-                  maxWidth: 'none',
-                  maxHeight: 'none',
-                  transform: 'translate(-50%, -50%) rotate(90deg)',
-                  transformOrigin: 'center center',
-                  '--safe-top': 'max(0.5rem, env(safe-area-inset-left, 0px))',
-                  '--safe-right': 'max(0.5rem, env(safe-area-inset-top, 0px))',
-                  '--safe-bottom': 'max(0.5rem, env(safe-area-inset-right, 0px))',
-                  '--safe-left': 'max(0.5rem, env(safe-area-inset-bottom, 0px))',
-                }
-              : {
-                  '--safe-top': 'max(0.5rem, env(safe-area-inset-top, 0px))',
-                  '--safe-right': 'max(0.5rem, env(safe-area-inset-right, 0px))',
-                  '--safe-bottom': 'max(0.5rem, env(safe-area-inset-bottom, 0px))',
-                  '--safe-left': 'max(0.5rem, env(safe-area-inset-left, 0px))',
-                }),
+            '--safe-top': 'max(0.5rem, env(safe-area-inset-top, 0px))',
+            '--safe-right': 'max(0.5rem, env(safe-area-inset-right, 0px))',
+            '--safe-bottom': 'max(0.5rem, env(safe-area-inset-bottom, 0px))',
+            '--safe-left': 'max(0.5rem, env(safe-area-inset-bottom, 0px))',
           } as React.CSSProperties
         }
       >
         {/* Three.js Canvas Mount */}
-        <div ref={mountRef} className="w-full h-full cursor-crosshair touch-none" />
+        <div ref={mountRef} className="absolute inset-0 w-full h-full cursor-crosshair touch-none overflow-hidden" />
 
         {/* Subtle CRT Scanline Sheen */}
         <div className="crt-scanlines absolute inset-0 z-10 opacity-35" />
@@ -8304,12 +8267,12 @@ export default function App() {
         {/* ================================================================ */}
         {!started && (
           <div
-            className="modal-scroll safe-modal-inset absolute inset-0 z-30 bg-[#0d0805]/86 flex flex-col items-center text-center"
+            className="overflow-y-auto safe-modal-inset absolute inset-0 z-30 bg-[#0d0805]/86 flex flex-col items-center p-2.5 sm:p-6 text-center"
             data-gamepad-overlay="true"
             onPointerDown={(e) => e.stopPropagation()}
             {...modalScrollTouch}
           >
-            <div className="my-auto w-full flex flex-col items-center py-2">
+            <div className="m-auto w-full max-w-[620px] flex flex-col items-center py-2">
               <h1 className="text-2xl sm:text-4xl font-bold tracking-tight text-amber-100 mb-1">
                 Mos Eisley Bounty
               </h1>
