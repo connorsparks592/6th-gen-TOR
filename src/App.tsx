@@ -1589,6 +1589,8 @@ export default function App() {
       antialias: !isSoftwareGl,
       powerPreference: 'high-performance',
       stencil: false,
+      preserveDrawingBuffer: true,
+      failIfMajorPerformanceCaveat: false,
     });
     const initW = container.clientWidth || 1280;
     const initH = container.clientHeight || 720;
